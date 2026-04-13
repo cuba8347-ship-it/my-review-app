@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>내 리뷰 노트</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #ffffff;
+    --bg-secondary: #f5f5f3;
+    --text: #1a1a1a;
+    --text-muted: #6b6b6b;
+    --border: rgba(0,0,0,0.12);
+    --border-hover: rgba(0,0,0,0.25);
+    --accent: #1a1a1a;
+    --radius: 10px;
+    --radius-lg: 14px;
+    --star: #E5A100;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1c1c1e;
+      --bg-secondary: #2c2c2e;
+      --text: #f0f0f0;
+      --text-muted: #8d8d93;
+      --border: rgba(255,255,255,0.1);
+      --border-hover: rgba(255,255,255,0.25);
+      --accent: #f0f0f0;
+    }
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Pretendard', 'Noto Sans KR', sans-serif;
+    background: var(--bg-secondary);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  .app { max-width: 740px; margin: 0 auto; padding: 2rem 1rem 4rem; }
+
+  .header { margin-bottom: 2rem; }
+  .header h1 { font-size: 26px; font-weight: 600; color: var(--text); letter-spacing: -0.5px; }
+  .header p { font-size: 14px; color: var(--text-muted); margin-top: 5px; }
+
+  .tabs { display: flex; gap: 4px; margin-bottom: 1.5rem; background: var(--bg); border-radius: var(--radius); padding: 4px; border: 0.5px solid var(--border); width: fit-content; }
+  .tab-btn { background: none; border: none; padding: 7px 18px; font-size: 14px; font-weight: 400; color: var(--text-muted); cursor: pointer; border-radius: 8px; transition: all 0.15s; font-family: inherit; }
+  .tab-btn.active { background: var(--bg-secondary); color: var(--text); font-weight: 500; }
+  .tab-btn:hover:not(.active) { color: var(--text); }
+
+  .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
+  .count { font-size: 13px; color: var(--text-muted); }
+
+  .add-btn { background: var(--accent); color: var(--bg); border: none; border-radius: var(--radius); padding: 8px 16px; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit; transition: opacity 0.15s; }
+  .add-btn:hover { opacity: 0.8; }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }
+
+  .card { background: var(--bg); border: 0.5px solid var(--border); border-radius: var(--radius-lg); padding: 1.1rem 1.25rem; cursor: pointer; transition: border-color 0.15s, transform 0.1s; }
+  .card:hover { border-color: var(--border-hover); transform: translateY(-1px); }
+  .card-emoji { font-size: 26px; margin-bottom: 8px; display: block; }
+  .card-title { font-size: 15px; font-weight: 600; color: var(--text); margin-bottom: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .card-meta { font-size: 12px; color: var(--text-muted); margin-bottom: 8px; }
+  .stars { display: flex; gap: 2px; margin-bottom: 8px; }
+  .star { font-size: 13px; color: var(--star); }
+  .star.empty { color: var(--border-hover); }
+  .card-review { font-size: 13px; color: var(--text-muted); line-height: 1.6; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .card-tag { display: inline-block; font-size: 11px; padding: 3px 9px; border-radius: 99px; margin-top: 8px; background: var(--bg-secondary); color: var(--text-muted); border: 0.5px solid var(--border); }
+  .card-date { font-size: 11px; color: var(--text-muted); margin-top: 8px; opacity: 0.7; }
+
+  .empty-state { text-align: center; padding: 4rem 1rem; color: var(--text-muted); font-size: 14px; grid-column: 1/-1; }
+  .empty-icon { font-size: 40px; margin-bottom: 10px; }
+
+  /* overlay */
+  .overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.45); display: flex; align-items: center; justify-content: center; z-index: 100; padding: 1rem; }
+  .modal { background: var(--bg); border-radius: var(--radius-lg); border: 0.5px solid var(--border); width: 100%; max-width: 480px; padding: 1.5rem; max-height: 90vh; overflow-y: auto; }
+  .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; }
+  .modal-title { font-size: 18px; font-weight: 600; color: var(--text); }
+  .close-btn { background: none; border: none; font-size: 22px; cursor: pointer; color: var(--text-muted); line-height: 1; }
+
+  .field { margin-bottom: 1rem; }
+  .label { display: block; font-size: 13px; color: var(--text-muted); margin-bottom: 5px; font-weight: 500; }
+  input[type=text], textarea {
+    width: 100%; padding: 9px 12px; border: 0.5px solid var(--border); border-radius: var(--radius);
+    background: var(--bg-secondary); color: var(--text); font-family: inherit; font-size: 14px;
+    outline: none; transition: border-color 0.15s;
+  }
+  input[type=text]:focus, textarea:focus { border-color: var(--border-hover); }
+  textarea { resize: vertical; min-height: 90px; line-height: 1.6; }
+
+  .star-picker { display: flex; gap: 4px; }
+  .star-pick { background: none; border: none; font-size: 24px; cursor: pointer; color: var(--border-hover); transition: color 0.1s, transform 0.1s; padding: 0; line-height: 1; }
+  .star-pick.on { color: var(--star); }
+  .star-pick:hover { transform: scale(1.15); }
+
+  .modal-actions { display: flex; gap: 8px; margin-top: 1.25rem; }
+  .btn-cancel { flex: 1; background: none; border: 0.5px solid var(--border); border-radius: var(--radius); padding: 9px; font-size: 14px; cursor: pointer; font-family: inherit; color: var(--text-muted); transition: background 0.15s; }
+  .btn-cancel:hover { background: var(--bg-secondary); }
+  .btn-save { flex: 2; background: var(--accent); color: var(--bg); border: none; border-radius: var(--radius); padding: 9px; font-size: 14px; font-weight: 600; cursor: pointer; font-family: inherit; transition: opacity 0.15s; }
+  .btn-save:hover { opacity: 0.85; }
+
+  .btn-delete { background: none; border: 0.5px solid #E24B4A; color: #E24B4A; border-radius: var(--radius); padding: 9px 14px; font-size: 13px; cursor: pointer; font-family: inherit; transition: background 0.15s; margin-top: 8px; }
+  .btn-delete:hover { background: rgba(226,75,74,0.08); }
+
+  .search-bar { width: 100%; padding: 9px 12px; border: 0.5px solid var(--border); border-radius: var(--radius); background: var(--bg); color: var(--text); font-family: inherit; font-size: 14px; outline: none; margin-bottom: 1rem; transition: border-color 0.15s; }
+  .search-bar:focus { border-color: var(--border-hover); }
+
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 1.5rem; }
+  .stat-card { background: var(--bg); border: 0.5px solid var(--border); border-radius: var(--radius); padding: 0.9rem 1rem; text-align: center; }
+  .stat-num { font-size: 22px; font-weight: 600; color: var(--text); }
+  .stat-label { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div class="header">
+    <h1>📝 내 리뷰 노트</h1>
+    <p>책, 영화, 드라마를 기록해보세요</p>
+  </div>
+
+  <div class="stats" id="stats"></div>
+
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('all')">전체</button>
+    <button class="tab-btn" onclick="switchTab('book')">📚 책</button>
+    <button class="tab-btn" onclick="switchTab('movie')">🎬 영화</button>
+    <button class="tab-btn" onclick="switchTab('drama')">📺 드라마</button>
+  </div>
+
+  <input class="search-bar" type="text" id="search" placeholder="제목, 저자, 감상으로 검색..." oninput="renderGrid()" />
+
+  <div class="top-bar">
+    <span class="count" id="count-label"></span>
+    <button class="add-btn" onclick="openAdd()">+ 리뷰 추가</button>
+  </div>
+
+  <div class="grid" id="grid"></div>
+</div>
+
+<!-- add/edit modal -->
+<div class="overlay" id="add-overlay" style="display:none;" onclick="onOverlayClick(event,'add-overlay')">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title" id="modal-title-label">리뷰 추가</span>
+      <button class="close-btn" onclick="closeAdd()">×</button>
+    </div>
+    <div class="field">
+      <label class="label">카테고리</label>
+      <div style="display:flex;gap:6px;">
+        <button class="tab-btn active" id="cat-book" onclick="selectCat('book')">📚 책</button>
+        <button class="tab-btn" id="cat-movie" onclick="selectCat('movie')">🎬 영화</button>
+        <button class="tab-btn" id="cat-drama" onclick="selectCat('drama')">📺 드라마</button>
+      </div>
+    </div>
+    <div class="field">
+      <label class="label">제목 *</label>
+      <input type="text" id="f-title" placeholder="제목을 입력하세요" />
+    </div>
+    <div class="field">
+      <label class="label">저자 / 감독</label>
+      <input type="text" id="f-meta" placeholder="예) 한강, 봉준호..." />
+    </div>
+    <div class="field">
+      <label class="label">장르 / 태그</label>
+      <input type="text" id="f-tag" placeholder="예) SF, 로맨스, 스릴러..." />
+    </div>
+    <div class="field">
+      <label class="label">별점</label>
+      <div class="star-picker">
+        <button class="star-pick" onclick="setStar(1)">★</button>
+        <button class="star-pick" onclick="setStar(2)">★</button>
+        <button class="star-pick" onclick="setStar(3)">★</button>
+        <button class="star-pick" onclick="setStar(4)">★</button>
+        <button class="star-pick" onclick="setStar(5)">★</button>
+      </div>
+    </div>
+    <div class="field">
+      <label class="label">감상 *</label>
+      <textarea id="f-review" placeholder="느낀 점을 자유롭게 적어보세요..."></textarea>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeAdd()">취소</button>
+      <button class="btn-save" onclick="saveReview()">저장하기</button>
+    </div>
+  </div>
+</div>
+
+<!-- detail modal -->
+<div class="overlay" id="detail-overlay" style="display:none;" onclick="onOverlayClick(event,'detail-overlay')">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title" id="d-title"></span>
+      <button class="close-btn" onclick="closeDetail()">×</button>
+    </div>
+    <div id="d-meta" style="font-size:13px;color:var(--text-muted);margin-bottom:6px;"></div>
+    <div id="d-stars" class="stars" style="margin-bottom:10px;"></div>
+    <div id="d-tag"></div>
+    <div style="margin-top:12px;font-size:14px;color:var(--text);line-height:1.7;" id="d-review"></div>
+    <div style="font-size:12px;color:var(--text-muted);margin-top:10px;" id="d-date"></div>
+    <div style="display:flex;gap:8px;margin-top:1rem;">
+      <button class="btn-cancel" style="flex:1;" onclick="closeDetail()">닫기</button>
+      <button class="btn-cancel" style="flex:1;" onclick="editFromDetail()">수정</button>
+      <button class="btn-delete" onclick="deleteFromDetail()">삭제</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const EMOJIS = { book: '📖', movie: '🎬', drama: '📺' };
+const LABELS = { book: '책', movie: '영화', drama: '드라마' };
+
+let currentTab = 'all';
+let currentStar = 0;
+let editingId = null;
+let addCat = 'book';
+let detailId = null;
+
+function loadData() {
+  try { return JSON.parse(localStorage.getItem('review-app-data') || '[]'); } catch { return []; }
+}
+function saveData(reviews) {
+  localStorage.setItem('review-app-data', JSON.stringify(reviews));
+}
+
+function getReviews() { return loadData(); }
+
+function renderStats() {
+  const all = getReviews();
+  const counts = { book: 0, movie: 0, drama: 0 };
+  all.forEach(r => counts[r.cat]++);
+  document.getElementById('stats').innerHTML = `
+    <div class="stat-card"><div class="stat-num">📚 ${counts.book}</div><div class="stat-label">책</div></div>
+    <div class="stat-card"><div class="stat-num">🎬 ${counts.movie}</div><div class="stat-label">영화</div></div>
+    <div class="stat-card"><div class="stat-num">📺 ${counts.drama}</div><div class="stat-label">드라마</div></div>
+  `;
+}
+
+function renderGrid() {
+  const q = document.getElementById('search').value.trim().toLowerCase();
+  let items = getReviews();
+  if (currentTab !== 'all') items = items.filter(r => r.cat === currentTab);
+  if (q) items = items.filter(r =>
+    r.title.toLowerCase().includes(q) ||
+    (r.meta||'').toLowerCase().includes(q) ||
+    (r.review||'').toLowerCase().includes(q)
+  );
+  items.sort((a,b) => b.id - a.id);
+
+  document.getElementById('count-label').textContent = `${items.length}개의 리뷰`;
+  const grid = document.getElementById('grid');
+
+  if (items.length === 0) {
+    grid.innerHTML = `<div class="empty-state"><div class="empty-icon">📭</div><div>리뷰가 없어요<br><small style="font-size:12px;margin-top:4px;display:block;">+ 리뷰 추가 버튼을 눌러보세요</small></div></div>`;
+    return;
+  }
+  grid.innerHTML = items.map(r => `
+    <div class="card" onclick="openDetail(${r.id})">
+      <span class="card-emoji">${EMOJIS[r.cat]}</span>
+      <div class="card-title">${esc(r.title)}</div>
+      <div class="card-meta">${esc(r.meta||'')}</div>
+      <div class="stars">${starsHtml(r.star)}</div>
+      <div class="card-review">${esc(r.review)}</div>
+      ${r.tag ? `<span class="card-tag">${esc(r.tag)}</span>` : ''}
+      <div class="card-date">${r.date||''}</div>
+    </div>
+  `).join('');
+}
+
+function starsHtml(n) {
+  return [1,2,3,4,5].map(i => `<span class="star${i<=n?'':' empty'}">★</span>`).join('');
+}
+function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+function switchTab(tab) {
+  currentTab = tab;
+  document.querySelectorAll('.tabs .tab-btn').forEach((btn,i) => {
+    btn.classList.toggle('active', ['all','book','movie','drama'][i] === tab);
+  });
+  renderGrid();
+}
+
+function selectCat(cat) {
+  addCat = cat;
+  ['book','movie','drama'].forEach(c => {
+    document.getElementById('cat-'+c).classList.toggle('active', c === cat);
+  });
+}
+
+function openAdd() {
+  editingId = null;
+  document.getElementById('modal-title-label').textContent = '리뷰 추가';
+  document.getElementById('f-title').value = '';
+  document.getElementById('f-meta').value = '';
+  document.getElementById('f-tag').value = '';
+  document.getElementById('f-review').value = '';
+  selectCat('book');
+  setStar(0);
+  document.getElementById('add-overlay').style.display = 'flex';
+}
+function closeAdd() { document.getElementById('add-overlay').style.display = 'none'; }
+
+function setStar(n) {
+  currentStar = n;
+  document.querySelectorAll('.star-pick').forEach((btn,i) => btn.classList.toggle('on', i < n));
+}
+
+function saveReview() {
+  const title = document.getElementById('f-title').value.trim();
+  const review = document.getElementById('f-review').value.trim();
+  if (!title || !review) { alert('제목과 감상을 입력해주세요'); return; }
+
+  const all = getReviews();
+  if (editingId !== null) {
+    const idx = all.findIndex(r => r.id === editingId);
+    if (idx !== -1) {
+      all[idx] = { ...all[idx], cat: addCat, title, meta: document.getElementById('f-meta').value.trim(), tag: document.getElementById('f-tag').value.trim(), star: currentStar, review };
+    }
+  } else {
+    const id = Date.now();
+    const date = new Date().toLocaleDateString('ko-KR');
+    all.push({ id, cat: addCat, title, meta: document.getElementById('f-meta').value.trim(), tag: document.getElementById('f-tag').value.trim(), star: currentStar, review, date });
+  }
+  saveData(all);
+  closeAdd();
+  renderStats();
+  renderGrid();
+}
+
+function openDetail(id) {
+  const item = getReviews().find(r => r.id === id);
+  if (!item) return;
+  detailId = id;
+  document.getElementById('d-title').textContent = EMOJIS[item.cat] + ' ' + item.title;
+  document.getElementById('d-meta').textContent = item.meta || '';
+  document.getElementById('d-stars').innerHTML = starsHtml(item.star);
+  document.getElementById('d-tag').innerHTML = item.tag ? `<span class="card-tag">${esc(item.tag)}</span>` : '';
+  document.getElementById('d-review').textContent = item.review;
+  document.getElementById('d-date').textContent = item.date ? '작성일: ' + item.date : '';
+  document.getElementById('detail-overlay').style.display = 'flex';
+}
+function closeDetail() { document.getElementById('detail-overlay').style.display = 'none'; detailId = null; }
+
+function editFromDetail() {
+  const item = getReviews().find(r => r.id === detailId);
+  if (!item) return;
+  closeDetail();
+  editingId = item.id;
+  document.getElementById('modal-title-label').textContent = '리뷰 수정';
+  selectCat(item.cat);
+  document.getElementById('f-title').value = item.title;
+  document.getElementById('f-meta').value = item.meta || '';
+  document.getElementById('f-tag').value = item.tag || '';
+  document.getElementById('f-review').value = item.review;
+  setStar(item.star);
+  document.getElementById('add-overlay').style.display = 'flex';
+}
+
+function deleteFromDetail() {
+  if (!confirm('이 리뷰를 삭제할까요?')) return;
+  const all = getReviews().filter(r => r.id !== detailId);
+  saveData(all);
+  closeDetail();
+  renderStats();
+  renderGrid();
+}
+
+function onOverlayClick(e, id) {
+  if (e.target === document.getElementById(id)) {
+    document.getElementById(id).style.display = 'none';
+  }
+}
+
+renderStats();
+renderGrid();
+</script>
+</body>
+</html>
